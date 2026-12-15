@@ -1,19 +1,7 @@
-# Noiseless part of "Fundamental limits of distributed multiclass classification
-# from simple binary decisions" (Papageorgiou, Nomula, Ganesh, Jaggi, Parag), arXiv:2607.19334
-#
-# Setup: K class centres x_k ~ N(0, I_d). Agent i draws a uniform direction w_i on the
-# sphere and reports sign(w_i . x). Class k gets the codeword (sign(w_i . x_k))_i.
-# Question: how many agents N until all K codewords are distinct w.p. >= 1 - delta?
-#
-# What I check here:
-#  1. N needed (simulated) vs the 2 log2 K + log2(1/delta) rate from Thm 1 / Thm 2
-#  2. the union bound used in the proof of Thm 1:
-#       P(collision) <= E[#colliding pairs] = C(K,2) E[(1 - theta/pi)^N]
-#     where theta is the angle between two independent centres. The middle term is
-#     an exact identity, so the simulation should hit it on the nose.
-#  3. random subsets: a random +-1 labelling of the K centres is only usable if it is
-#     linearly (affinely) separable. Compare the LP acceptance rate with Cover's formula
-#     p(d, K) = 2^-(K-1) sum_{j=0}^{d} C(K-1, j)   (Lemma 1)
+# noiseless case of arXiv:2607.19334 (Papageorgiou, Nomula, Ganesh, Jaggi, Parag)
+# K centres x_k ~ N(0, I_d), agent i reports sign(w_i . x). how many agents until all
+# K codewords are different w.p. >= 1 - delta?
+# also checks the union bound from the proof of thm 1 and cover's formula (lemma 1)
 
 import json
 import math
@@ -25,10 +13,9 @@ NMAX = 80
 
 
 def first_split(K, d, nmax=NMAX):
-    """One trial. Returns, for every pair of classes, the index of the first agent
-    that separates them (nmax if none of the nmax agents does)."""
+    # for each pair of classes: index of the first agent that splits them (nmax if none do)
     X = rng.standard_normal((K, d))
-    W = rng.standard_normal((nmax, d))  # direction is all that matters, no need to normalise
+    W = rng.standard_normal((nmax, d))  # no need to normalise
     S = (X @ W.T) > 0  # K x nmax codewords
     j, k = np.triu_indices(K, 1)
     diff = S[j] != S[k]
@@ -37,13 +24,13 @@ def first_split(K, d, nmax=NMAX):
 
 
 def hyperplane_experiment(K, d, trials):
-    """Returns P(collision at N) and E[#colliding pairs at N] for N = 0..NMAX."""
+    # P(collision) and E[#colliding pairs] for N = 0..NMAX
     Ns = np.arange(NMAX + 1)
     p_coll = np.zeros(NMAX + 1)
     pairs = np.zeros(NMAX + 1)
     for _ in range(trials):
         idx = first_split(K, d)
-        # pair still colliding with N agents  <=>  first separating agent index >= N
+        # a pair still collides with N agents iff its first split is at index >= N
         still = idx[None, :] >= Ns[:, None]
         pairs += still.sum(1)
         p_coll += still.any(1)
@@ -51,11 +38,11 @@ def hyperplane_experiment(K, d, trials):
 
 
 def union_bound(K, d, n_theta=400_000):
-    """C(K,2) E[(1 - theta/pi)^N], theta = angle between two independent N(0, I_d)."""
+    # C(K,2) E[(1 - theta/pi)^N], monte carlo over theta
     a = rng.standard_normal((n_theta, d))
     b = rng.standard_normal((n_theta, d))
     cos = (a * b).sum(1) / np.linalg.norm(a, axis=1) / np.linalg.norm(b, axis=1)
-    q = 1 - np.arccos(np.clip(cos, -1, 1)) / np.pi  # prob a random hyperplane misses the pair
+    q = 1 - np.arccos(np.clip(cos, -1, 1)) / np.pi  # P(hyperplane doesn't split the pair)
     Ns = np.arange(NMAX + 1)
     return math.comb(K, 2) * np.array([np.mean(q ** n) for n in Ns])
 
@@ -66,7 +53,7 @@ def n_needed(p_coll, delta):
 
 
 def separable(X, y):
-    # feasibility LP: find (w, b) with y_k (w . x_k + b) >= 1
+    # LP: is there (w, b) with y_k (w . x_k + b) >= 1 for all k
     K, d = X.shape
     A = -y[:, None] * np.hstack([X, np.ones((K, 1))])
     res = linprog(np.zeros(d + 1), A_ub=A, b_ub=-np.ones(K), bounds=[(None, None)] * (d + 1), method="highs")
@@ -89,7 +76,7 @@ if __name__ == "__main__":
             p, pairs = hyperplane_experiment(K, d, trials)
             ub = union_bound(K, d)
             n_sim, n_ub = n_needed(p, delta), n_needed(ub, delta)
-            # how well does the exact identity E[#pairs] = C(K,2) E[q^N] hold? (relative error at N = 5)
+            # sanity check: E[#pairs] should equal the union bound exactly
             rel = abs(pairs[5] - ub[5]) / ub[5]
             out["hyperplanes"].append(dict(K=K, d=d, trials=trials, n_sim=n_sim, n_union=n_ub, rate=rate,
                                            p_coll=p.tolist(), union=ub.tolist(), pairs=pairs.tolist()))

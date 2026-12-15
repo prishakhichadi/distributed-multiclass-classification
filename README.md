@@ -1,6 +1,6 @@
-# Distributed multiclass classification from binary decisions: noiseless case
+# distributed-multiclass-classification
 
-Simulations for the noiseless part of Papageorgiou, Nomula, Ganesh, Jaggi and Parag, *Fundamental limits of distributed multiclass classification from simple binary decisions*, [arXiv:2607.19334](https://arxiv.org/abs/2607.19334).
+Simulations for Papageorgiou, Nomula, Ganesh, Jaggi and Parag, *Fundamental limits of distributed multiclass classification from simple binary decisions*, [arXiv:2607.19334](https://arxiv.org/abs/2607.19334). Only the noiseless case so far.
 
 ## Setup
 
@@ -12,7 +12,7 @@ $$P(\text{collision}) \le E[M_N] = \binom{K}{2} E\big[(1 - \theta/\pi)^N\big],$$
 
 where $M_N$ is the number of pairs that still share a codeword after $N$ agents.
 
-The equality on the right is exact, so it also works as a check on the simulation (the simulated $E[M_N]$ agrees with it to within 1-3%).
+The equality on the right is exact, so it's also a useful check on the simulation (simulated $E[M_N]$ is within 1-3% of it).
 
 ## Running
 
@@ -40,8 +40,8 @@ Simulation: 2000 trials for $K \le 32$, 500 for $K = 128$. The table gives the s
 
 ![agents vs d](agents_vs_d.png)
 
-- For large $d$ the answer settles at $\lceil \log_2(\binom{K}{2}/\delta) \rceil$. That is just the birthday problem for uniform random $N$-bit strings, since in high dimension each hyperplane splits each pair with probability about 1/2. It sits about one bit below the $2\log_2 K + \log_2(1/\delta)$ in Theorem 1, which is consistent with the lower bound in Theorem 2.
-- For small $d$ the number blows up. With $d = 2$ the 80 agents I tried were never enough, even for $K = 8$. This matches the paper's point that $d$ has to grow like $\log K$.
+- For large $d$ the answer settles at $\lceil \log_2(\binom{K}{2}/\delta) \rceil$. That's just the birthday problem for uniform random $N$-bit strings, since in high dimension each hyperplane splits each pair with probability about 1/2. It's about one bit below the $2\log_2 K + \log_2(1/\delta)$ in Theorem 1, which is consistent with the lower bound in Theorem 2.
+- For small $d$ the number blows up. With $d = 2$, 80 agents weren't enough even for $K = 8$. This fits the paper's point that $d$ has to grow like $\log K$.
 - The union bound is essentially tight once $P(\text{collision})$ is small: the $N$ it predicts matches the simulation in every case except $K=32, d=4$ (56 vs 53), where collisions are still common, and $K=128, d=8$ (35 vs 36), which is within simulation noise for 500 trials.
 
 ![collision vs N](collision_vs_N.png)
@@ -69,7 +69,7 @@ So the excess over the limit decays like $1/d$, not $1/\sqrt d$. I checked this 
 
 ![correction](correction.png)
 
-This is only about the union bound, so it is a statement about the upper bound and not a new theorem. But it suggests the $\sqrt{\cdot}$ in Theorem 1 could be tightened to $\log(K^2/\delta)/d$.
+This is only for the union bound, so it doesn't say anything new about the true $N$. But it does suggest the $\sqrt{\cdot}$ in Theorem 1 could be tightened to $\log(K^2/\delta)/d$.
 
 ## 3. Random subsets need d of order K
 
@@ -82,7 +82,7 @@ For the random-subsets scheme, a random $\pm 1$ labelling of the centres can onl
 
 ![cover](cover.png)
 
-The transition sits at $d = (K-1)/2$, as in Theorem 3. Random hyperplanes only need $d \approx \log K$ to do just as well, which is the main comparison in the paper.
+The transition sits at $d = (K-1)/2$, as in Theorem 3. Random hyperplanes only need $d \approx \log K$, which is the main comparison in the paper.
 
 ## Next
 

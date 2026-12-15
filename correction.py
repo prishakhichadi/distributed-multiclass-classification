@@ -1,18 +1,8 @@
-# How fast does the number of agents approach the high-dimensional limit?
-#
-# Thm 1 gives N <= (2 log2 K + log2(1/delta)) (1 + O(sqrt(log(K^2/delta) / d))).
-# The sqrt comes from bounding every pair by the worst-case angle. But the union bound
-# only needs the *average* over the angle:
-#     E[#colliding pairs] = C(K,2) E[q^N],  q = 1 - theta/pi.
-# For large d, cos(theta) = Z/sqrt(d) roughly, so q = 1/2 + Z/(pi sqrt(d)) and the first
-# order term averages out. Expanding log(1 + 2Z/(pi sqrt d)) to second order and using
-# E[exp(aZ)] = exp(a^2/2),
-#     log2 E[q^N] = -N + c (N^2 - N) / d + O(1/d^2),   c = 2 log2(e) / pi^2
-# (the N^2 comes from the linear term, the -N from the Z^2 term). With L = log2(C(K,2)/delta)
-# the agents needed are N = L + c L (L - 1) / d + O(1/d^2).
-# i.e. the correction looks like 1/d, not 1/sqrt(d). Check that numerically here, using the
-# exact density of cos(theta) for two independent Gaussian vectors:
-#     f(t) ∝ (1 - t^2)^((d-3)/2),  t in (-1, 1).
+# how fast does N approach log2(C(K,2)/delta) as d grows?
+# thm 1 has a 1 + O(sqrt(log(K^2/delta)/d)) factor. averaging over the angle instead of
+# taking the worst case, i get N = L + c L(L-1)/d + O(1/d^2) with c = 2 log2(e)/pi^2,
+# L = log2(C(K,2)/delta). derivation in the README. checking it here against the exact
+# union bound, integrating over the density of cos(theta), (1 - t^2)^((d-3)/2)
 
 import math
 import numpy as np
@@ -24,7 +14,7 @@ c = 2 * math.log2(math.e) / math.pi ** 2
 
 
 def log2_Eq(N, d):
-    # log2 E[(1 - arccos(t)/pi)^N]; t is (1-t^2)^((d-3)/2) / B(1/2, (d-1)/2)
+    # log2 E[(1 - arccos(t)/pi)^N], density of t normalised by B(1/2, (d-1)/2)
     lognorm = betaln(0.5, (d - 1) / 2)
     f = lambda t: math.exp(N * math.log(1 - math.acos(t) / math.pi)
                            + (d - 3) / 2 * math.log1p(-t * t) - lognorm)
@@ -33,7 +23,7 @@ def log2_Eq(N, d):
 
 
 def n_union(K, d, delta):
-    # continuous N at which C(K,2) E[q^N] = delta
+    # N (not rounded) where C(K,2) E[q^N] = delta
     target = math.log2(delta / math.comb(K, 2))
     return brentq(lambda N: log2_Eq(N, d) - target, 1, 500)
 
