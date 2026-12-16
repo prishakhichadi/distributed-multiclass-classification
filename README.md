@@ -23,6 +23,8 @@ python plots.py         # figures
 python correction.py    # large-d asymptotics (numerical integration, no simulation)
 python noisy.py         # noisy case, ~15s, writes results_noisy.json
 python plots_noisy.py
+python estimated.py     # estimated centres, ~2 min, writes results_estimated.json
+python plots_estimated.py
 ```
 
 ## 1. Agents needed vs dimension
@@ -117,7 +119,41 @@ $$P(\text{correct} \mid r \text{ flips}) = \sum_{j} \binom{K-1}{j} \frac{f^j a^{
 - At $d = 20$ the floor is already $3 \times 10^{-4}$, and by $d = 100$ it's zero to the precision I computed.
 - At $d = 100$ random hyperplanes behave almost exactly like orthogonal ones (green dashed vs blue), which is Lemma 5.
 
+## 5. Estimated centres
+
+This is the first open question in the paper's conclusion. In practice nobody gives you $x_k$. You get $m$ labelled samples per class, $x_k + e_{kj}$ with $e_{kj} \sim N(0, \sigma^2 I_d)$ (the same noise as test points), and the codewords are built from the sample means
+
+$$\hat x_k = \frac{1}{m}\sum_{j=1}^m (x_k + e_{kj}) = x_k + \bar e_k, \qquad \bar e_k \sim N(0, \tfrac{\sigma^2}{m} I_d).$$
+
+**Reduction to known centres.** The decoder only knows $\hat x_a$, so look at the test point $y = x_a + z$ given $\hat x_a$. Everything is jointly Gaussian, so
+
+$$y \mid \hat x_a \sim N\big(\lambda \hat x_a,\ \sigma_{\text{eff}}^2 I_d\big), \qquad \lambda = \frac{\tau^2}{\tau^2 + \sigma^2/m}, \qquad \sigma_{\text{eff}}^2 = \sigma^2 + \frac{\tau^2 \sigma^2}{m\tau^2 + \sigma^2}.$$
+
+All hyperplanes go through the origin, so the factor $\lambda$ doesn't change any codeword. The other estimates $\hat x_b$ are i.i.d. $N(0, (\tau^2 + \sigma^2/m) I_d)$ and independent of $(\hat x_a, y)$. So this is exactly the known-centres problem, with centres $\lambda \hat x_k$ and noise $\sigma_{\text{eff}}$. The effective SNR is
+
+$$\rho_{\text{eff}}^2 = \frac{\lambda^2(\tau^2 + \sigma^2/m)}{\sigma_{\text{eff}}^2} = \frac{m\rho^4}{(m+1)\rho^2 + 1}.$$
+
+This holds for any choice of hyperplanes $U$, so every result above carries over with $\rho \to \rho_{\text{eff}}$. For example, Theorem 7 becomes: $N \geq \log\frac{K-1}{\delta} / E_{ML}(\rho_{\text{eff}})$ agents are enough. Some values at $\rho = 2$: $\rho_{\text{eff}} = 1.33$ for $m = 1$, $1.68$ for $m = 3$, $1.89$ for $m = 10$.
+
+One catch is ML decoding. The correct likelihood uses $p_{k,i} = Q(\lambda |u_i^\top \hat x_k| / \sigma_{\text{eff}})$. Plugging the estimates straight in, $Q(|u_i^\top \hat x_k|/\sigma)$, gives a mismatched decoder.
+
+**Simulation.** I simulated the actual procedure (true centres, $m$ samples each, codewords from the means, test points around the true centre) and compared it with known centres at $\rho_{\text{eff}}$, using $2 \times 10^4$ trials:
+
+![estimated check](estimated_check.png)
+
+They agree to within simulation noise, for both orthogonal hyperplanes and random hyperplanes with $d = 20$. For example, at $m = 1$, $N = 20$ (orthogonal), Hamming gives 0.269 vs 0.262 and corrected ML gives 0.094 vs 0.092. The naive plug-in ML is only slightly worse (0.101 here), and costs at most one extra agent in every case I tried.
+
+**How many samples?** Two things change:
+
+![estimated cost](estimated_cost.png)
+
+- *Agents* (left, orthogonal hyperplanes, ML, $P_e \le 0.05$). The extra agents fall off roughly like $1/m$. At $\rho = 2$: 24 agents for $m = 1$, 17 for $m = 10$, 16 with known centres. At $\rho = 1$, $m = 1$ doesn't get to 5% even with 80 agents. A simple rule from the formula: $\rho_{\text{eff}}^2 \ge 0.9\rho^2$ once $m \ge 9(1 + 1/\rho^2)$, so about 11 samples per class at $\rho = 2$.
+- *Error floor* (right, random hyperplanes). In low dimension the Hamming error doesn't go to 0 as $N \to \infty$ (Prop. 3), and estimation pushes that floor up, which no number of agents can fix. At $d = 20$, the floor is 1% with $m = 1$ vs 0.03% with known centres. At $d = 10$ it's 15% vs 3%. So for a target $\delta$ you need $m$ large enough that $P_e^\infty(\rho_{\text{eff}}(m), d) < \delta$, not just enough agents.
+
+Caveats: this assumes training samples have the same isotropic Gaussian noise as test points, and the same $m$ for every class. It also needs the Gaussian prior on the centres, which is where $\lambda$ comes from.
+
 ## Next
 
 - True ML for random hyperplanes at $d = 5$, where the paper says pseudo-ML starts to differ.
-- Estimated centres: replace $x_k$ by the mean of $n$ samples and see how the error depends on $n$.
+- Estimated centres on real data (e.g. class means of image embeddings), where the noise isn't Gaussian or isotropic.
+- Different $m$ per class, and training noise different from test noise.
