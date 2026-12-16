@@ -1,0 +1,211 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage{parskip}
+\usepackage{mathpazo}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\reff}{\rho_{\mathrm{eff}}}
+
+\title{Notes on distributed multiclass classification\\ with binary agents}
+\author{Prisha Khichadi}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+These are notes from going through \emph{Fundamental limits of distributed multiclass classification from simple binary decisions} (arXiv:2607.19334). I reproduced the simulations for the noiseless and noisy cases, and then had a first go at the estimated-centres question from the conclusion. Code and all figures are at \url{https://github.com/prishakhichadi/distributed-multiclass-classification}.
+
+Notation follows the paper: $K$ classes with centres $x_k \sim N(0, \tau^2 I_d)$, $N$ agents, and agent $i$ reports $\mathrm{sign}(u_i^\top y)$. Throughout, $\sigma = 1$, $\tau = \rho$ and $K = 32$ unless I say otherwise.
+
+\section{Noiseless case}
+
+Everything matched. Table~\ref{tab:agents} is the smallest $N$ with $P(\text{collision}) \le 0.1$ from simulation (2000 trials, 500 for $K = 128$).
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lcccccc}
+\toprule
+$d$ & 4 & 8 & 16 & 32 & 64 & 128 \\
+\midrule
+$K = 8$ & 20 & 12 & 10 & 9 & 9 & 9 \\
+$K = 32$ & 53 & 22 & 16 & 14 & 13 & 13 \\
+$K = 128$ & $>80$ & 36 & 23 & 19 & 18 & 17 \\
+\bottomrule
+\end{tabular}
+\caption{Agents needed, $\delta = 0.1$.}
+\label{tab:agents}
+\end{table}
+
+For large $d$ the numbers settle at $\lceil \log_2(\binom{K}{2}/\delta) \rceil$ (13 for $K = 32$). Two centres are split by a random hyperplane with probability $\theta/\pi$, and $\theta \to \pi/2$ in high dimension, so the codewords behave like independent uniform bit strings and this is just the birthday bound. Since $\log_2 \binom{K}{2} \approx 2\log_2 K - 1$, it is about one bit below the rate in Theorem~1. The union bound $\binom{K}{2}\E[(1-\theta/\pi)^N]$ predicts the simulated $N$ in every case except where collisions are still common ($K = 32$, $d = 4$: 56 vs 53). For random subsets, the LP check agrees with Cover's formula and the transition is at $d = (K-1)/2$, as in Theorem~3.
+
+\section{The high-dimensional correction}
+
+Theorem~1 has a factor $1 + O(\sqrt{\log(K^2/\delta)/d})$. I think the union bound itself only gives a $1/d$ correction, because the first-order term averages out over the angle.
+
+With $t = \cos\theta \approx Z/\sqrt{d}$, $q = 1 - \theta/\pi \approx \frac12(1 + \varepsilon)$ where $\varepsilon = 2Z/(\pi\sqrt d)$. Expanding $\log(1+\varepsilon)$ to second order and using $\E[e^{aZ}] = e^{a^2/2}$,
+\[
+\log_2 \E[q^N] = -N + c\,\frac{N(N-1)}{d} + O(d^{-2}), \qquad c = \frac{2\log_2 e}{\pi^2} \approx 0.292 .
+\]
+Setting $\binom{K}{2}\E[q^N] = \delta$ and writing $L = \log_2(\binom{K}{2}/\delta)$ gives
+\[
+N = L + \frac{c\,L(L-1)}{d} + O(d^{-2}).
+\]
+I checked this against the exact union bound (integrating over the density of $\cos\theta$) for $K = 32$ and $K = 1024$. The ratio of the actual excess $N/L - 1$ to $c(L-1)/d$ goes to 1 (1.06 at $d = 64$, 1.00 by $d = 1024$ for $K = 32$), see Figure~\ref{fig:corr}. The worst-case angle in the proof is what produces the square root. This is only a statement about the upper bound, but it suggests the square root in Theorem~1 could be removed.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\textwidth]{../correction.png}
+\caption{Excess of the union-bound $N$ over $L$, against $d$. Dotted lines are $c(L-1)/d$.}
+\label{fig:corr}
+\end{figure}
+
+\section{Noisy case}
+
+The simulated flip probability matches $p = \frac{1}{\pi}\arctan(1/\rho)$ (Lemma~3) to three decimals for all the $\rho$ values in the paper's Table~1. For orthogonal hyperplanes, ML is much better than Hamming (at $\rho = 2$, $N = 20$: 0.017 vs 0.11), and both Chernoff bounds hold but are loose. For random hyperplanes with $\rho = 2$, Hamming at $d = 5$ flattens towards the Prop.~3 floor of 0.28, and at $d = 100$ it is almost the same as the orthogonal case (Lemma~5).
+
+One small thing: Prop.~1 counts ties as errors, so it sits above the simulation. With random tie-breaking, given $r$ flips each wrong class is further away with probability $a = P(\mathrm{Bin}(N,\frac12) > r)$ and tied with probability $f = P(\mathrm{Bin}(N, \frac12) = r)$, so
+\[
+P(\text{correct} \mid r) = \sum_{j=0}^{K-1} \binom{K-1}{j} \frac{f^j a^{K-1-j}}{j+1} = \frac{(a+f)^K - a^K}{K f}.
+\]
+This matches the simulation to within noise (e.g.\ $\rho = 1$, $N = 10$: 0.668 vs 0.665 simulated, while Prop.~1 gives 0.761).
+
+\section{Estimated centres}
+
+Suppose we only have $m$ samples per class, $x_k + e_{kj}$ with $e_{kj} \sim N(0, \sigma^2 I_d)$, the same noise as at test time, and codewords are built from the means $\hat x_k = x_k + \bar e_k$, $\bar e_k \sim N(0, \frac{\sigma^2}{m} I_d)$.
+
+\textbf{Reduction.} The decoder only knows $\hat x_a$, and conditioning the Gaussian $(x_a, \hat x_a)$ gives
+\[
+y \mid \hat x_a \sim N(\lambda \hat x_a, \sigma_{\mathrm{eff}}^2 I_d), \qquad
+\lambda = \frac{\tau^2}{\tau^2 + \sigma^2/m}, \qquad
+\sigma_{\mathrm{eff}}^2 = \sigma^2 + \frac{\tau^2\sigma^2}{m\tau^2 + \sigma^2}.
+\]
+Since the hyperplanes go through the origin, scaling by $\lambda$ doesn't change the codewords, and the other $\hat x_b$ are i.i.d.\ Gaussian and independent of $(\hat x_a, y)$. So the problem is exactly the known-centres problem with
+\[
+\reff^2 = \frac{m\rho^4}{(m+1)\rho^2 + 1},
+\]
+for any choice of hyperplanes. So the results carry over with $\rho \to \reff$, e.g.\ Theorem~7 gives $N \ge \log\frac{K-1}{\delta}/E_{ML}(\reff)$. For large $\rho$ this is $\reff^2 \approx \rho^2 \frac{m}{m+1}$, so one sample per class roughly halves the SNR, which makes sense since the training noise adds to the test noise.
+
+For ML decoding the correct flip probabilities are $Q(\lambda|u_i^\top \hat x_k|/\sigma_{\mathrm{eff}})$. Plugging $\hat x_k$ in directly, $Q(|u_i^\top \hat x_k|/\sigma)$, is mismatched, but in simulation it cost at most one extra agent.
+
+\textbf{Simulation.} I simulated the actual procedure and compared it with known centres at $\reff$ ($2\times 10^4$ trials). They agree to within noise for orthogonal hyperplanes and for random hyperplanes with $d = 20$, for $m = 1, 3, 10$. For example, at $m = 1$, $N = 20$ (orthogonal), I got 0.269 vs 0.262 for Hamming and 0.094 vs 0.092 for ML.
+
+\textbf{Cost.} There are two effects (Figure~\ref{fig:cost}).
+\begin{itemize}
+\item \emph{Agents.} The extra agents needed fall off roughly like $1/m$. At $\rho = 2$, getting to $P_e \le 0.05$ with ML takes 24 agents for $m = 1$, 17 for $m = 10$ and 16 with known centres. At $\rho = 1$, $m = 1$ doesn't get there with 80 agents. From the formula, $\reff^2 \ge 0.9\rho^2$ once $m \ge 9(1 + 1/\rho^2)$.
+\item \emph{Error floor.} For random hyperplanes in low dimension the Hamming error has a floor as $N \to \infty$ (Prop.~3), and estimation raises it. At $\rho = 2$:
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+ & $m = 1$ & $m = 3$ & $m = 10$ & known \\
+\midrule
+$d = 10$ & 0.150 & 0.065 & 0.040 & 0.030 \\
+$d = 20$ & 0.0099 & 0.0014 & 0.0005 & 0.0002 \\
+\bottomrule
+\end{tabular}
+\end{center}
+So in low $d$ the requirement is on $m$ as well as $N$: we need $P_e^\infty(\reff(m), d) < \delta$, and no number of agents makes up for too few samples.
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{../estimated_cost.png}
+\caption{Left: agents needed for $P_e \le 0.05$ (orthogonal, ML) against samples per class. Right: Hamming error floor against $m$. Dotted lines are known centres.}
+\label{fig:cost}
+\end{figure}
+
+The reduction depends on the Gaussian prior (that's where $\lambda$ comes from), on isotropic noise, and on the training noise being the same as test noise.
+
+\section{Questions}
+
+\begin{enumerate}
+\item Is this the model of estimation you had in mind, with training samples as noisy as test points? Or would something like a fixed labelled set with different noise be more natural?
+\item Is it worth trying to make the $1/d$ correction rigorous, beyond the union bound?
+\item For next steps I was thinking of two things. One is heavy-tailed noise, where the sample mean is a poor estimate of the centre and something like a median-of-means or a shrinkage estimator might do better (the $\lambda$ above is already a shrinkage factor). The other is centres that drift over time and are estimated from a sliding window, where using more samples reduces noise but adds bias, so there should be an optimal window length. Would one of these be useful, or is there something else you'd rather I look at?
+\end{enumerate}
+
+\clearpage
+\appendix
+\section{More figures and tables}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.49\textwidth]{../collision_vs_N.png}\hfill
+\includegraphics[width=0.49\textwidth]{../agents_vs_d.png}
+\caption{Noiseless case. Left: collision probability against $N$ for $K = 32$ (simulation solid, union bound dashed). Right: agents needed against $d$, with the birthday limit dotted.}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+$d$ & 64 & 256 & 1024 & 4096 \\
+\midrule
+$K = 32$ & 1.06 & 1.01 & 1.00 & 1.00 \\
+$K = 1024$ & 1.14 & 1.03 & 1.01 & 1.00 \\
+\bottomrule
+\end{tabular}
+\caption{Ratio of the exact excess $N/L - 1$ to the prediction $c(L-1)/d$.}
+\end{table}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lcccccc}
+\toprule
+$\rho$ & 0.1 & 0.5 & 1 & 2 & 5 & 10 \\
+\midrule
+formula & 0.468 & 0.352 & 0.250 & 0.148 & 0.063 & 0.032 \\
+simulated & 0.468 & 0.353 & 0.250 & 0.148 & 0.063 & 0.032 \\
+\bottomrule
+\end{tabular}
+\caption{Flip probability, simulated against $\frac1\pi\arctan(1/\rho)$.}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+$d$ & LP & Cover \\
+\midrule
+8 & 0.007 & 0.005 \\
+12 & 0.123 & 0.141 \\
+14 & 0.353 & 0.360 \\
+15 & 0.500 & 0.500 \\
+16 & 0.663 & 0.640 \\
+18 & 0.870 & 0.859 \\
+20 & 0.943 & 0.965 \\
+24 & 1.000 & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}{0.5\textwidth}
+\includegraphics[width=0.9\textwidth]{../cover.png}
+\end{minipage}
+\caption{Random subsets, $K = 32$: fraction of random labellings that are separable (LP, 300 labellings per $d$) against Cover's formula $2^{-(K-1)}\sum_{j \le d}\binom{K-1}{j}$.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{../noisy_orthogonal.png}
+\caption{Noisy case, orthogonal hyperplanes ($10^4$ trials). Dotted is Prop.~1, circles are Prop.~1 with random ties, dashed are the Chernoff bounds.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../noisy_random.png}
+\caption{Noisy case, random hyperplanes, $\rho = 2$. The Prop.~3 floor is 0.28 at $d = 5$ and about $3 \times 10^{-4}$ at $d = 20$. The green dashed line at $d = 100$ is the orthogonal case.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{../estimated_check.png}
+\caption{Estimated centres against known centres at $\reff$ ($2 \times 10^4$ trials). Lines are known centres at $\reff$, markers are the simulated estimation procedure.}
+\end{figure}
+
+\end{document}
