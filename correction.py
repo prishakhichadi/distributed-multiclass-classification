@@ -1,8 +1,4 @@
-# how fast does N approach log2(C(K,2)/delta) as d grows?
-# thm 1 has a 1 + O(sqrt(log(K^2/delta)/d)) factor. averaging over the angle instead of
-# taking the worst case, i get N = L + c L(L-1)/d + O(1/d^2) with c = 2 log2(e)/pi^2,
-# L = log2(C(K,2)/delta). derivation in the README. checking it here against the exact
-# union bound, integrating over the density of cos(theta), (1 - t^2)^((d-3)/2)
+# checks N = L + c L(L-1)/d against the exact union bound (see README)
 
 import math
 import numpy as np
@@ -14,7 +10,6 @@ c = 2 * math.log2(math.e) / math.pi ** 2
 
 
 def log2_Eq(N, d):
-    # log2 E[(1 - arccos(t)/pi)^N], density of t normalised by B(1/2, (d-1)/2)
     lognorm = betaln(0.5, (d - 1) / 2)
     f = lambda t: math.exp(N * math.log(1 - math.acos(t) / math.pi)
                            + (d - 3) / 2 * math.log1p(-t * t) - lognorm)
@@ -23,7 +18,6 @@ def log2_Eq(N, d):
 
 
 def n_union(K, d, delta):
-    # N (not rounded) where C(K,2) E[q^N] = delta
     target = math.log2(delta / math.comb(K, 2))
     return brentq(lambda N: log2_Eq(N, d) - target, 1, 500)
 

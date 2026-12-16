@@ -8,15 +8,14 @@ R = json.load(open("results_noiseless.json"))
 delta = R["delta"]
 H = R["hyperplanes"]
 
-# 1. P(collision) vs N for K = 32, simulation vs union bound
+# collisions vs N
 fig, ax = plt.subplots(figsize=(5.6, 4))
-# where to write each label (picked by hand so they don't overlap)
 spots = {4: (44, 0.32), 8: (40, 9e-3), 16: (27.5, 1.6e-3), 64: (7.2, 3e-3)}
 for d, col in [(4, BLUE), (8, ORANGE), (16, GREEN), (64, YELLOW)]:
     r = next(r for r in H if r["K"] == 32 and r["d"] == d)
     N = np.arange(len(r["p_coll"]))
     p = np.array(r["p_coll"])
-    p[p == 0] = np.nan  # log scale, stop the line instead of dropping to 0
+    p[p == 0] = np.nan
     ax.semilogy(N, p, color=col)
     ax.semilogy(N, np.minimum(r["union"], 1), "--", color=col, lw=1, alpha=0.8)
     n = r["n_sim"]
@@ -31,7 +30,7 @@ ax.set_ylabel("P(two classes share a codeword)")
 ax.set_title("K = 32 classes. solid: simulation, dashed: union bound\ndots: first N with P(collision) below 0.1", fontsize=10)
 fig.savefig("collision_vs_N.png")
 
-# 2. agents needed vs d
+# agents vs d
 fig, ax = plt.subplots(figsize=(5.6, 4))
 for K, col, mk in [(8, BLUE, "o"), (32, ORANGE, "s"), (128, GREEN, "^")]:
     rs = [r for r in H if r["K"] == K and r["n_sim"] is not None]
@@ -51,7 +50,7 @@ ax.set_ylabel(r"agents needed for P(collision) $\leq 0.1$")
 ax.set_title("Agents needed drops to the birthday limit by d ~ 64")
 fig.savefig("agents_vs_d.png")
 
-# 3. Cover's theorem
+# cover
 C = R["cover"]
 K = 32
 fig, ax = plt.subplots(figsize=(5.6, 4))
