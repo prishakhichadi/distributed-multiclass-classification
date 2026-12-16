@@ -1,6 +1,6 @@
 # distributed-multiclass-classification
 
-Simulations for Papageorgiou, Nomula, Ganesh, Jaggi and Parag, *Fundamental limits of distributed multiclass classification from simple binary decisions*, [arXiv:2607.19334](https://arxiv.org/abs/2607.19334). Only the noiseless case so far.
+Simulations for Papageorgiou, Nomula, Ganesh, Jaggi and Parag, *Fundamental limits of distributed multiclass classification from simple binary decisions*, [arXiv:2607.19334](https://arxiv.org/abs/2607.19334).
 
 ## Setup
 
@@ -21,6 +21,8 @@ pip install -r requirements.txt
 python noiseless.py     # simulations, ~30s, writes results_noiseless.json
 python plots.py         # figures
 python correction.py    # large-d asymptotics (numerical integration, no simulation)
+python noisy.py         # noisy case, ~15s, writes results_noisy.json
+python plots_noisy.py
 ```
 
 ## 1. Agents needed vs dimension
@@ -84,7 +86,38 @@ For the random-subsets scheme, a random $\pm 1$ labelling of the centres can onl
 
 The transition sits at $d = (K-1)/2$, as in Theorem 3. Random hyperplanes only need $d \approx \log K$, which is the main comparison in the paper.
 
+## 4. Noisy case
+
+Now the test point is $y = x_a + z$ with $z \sim N(0, \sigma^2 I_d)$ and the centres are $N(0, \tau^2 I_d)$, so only $\rho = \tau/\sigma$ matters. I use $\sigma = 1$, $\tau = \rho$, $K = 32$ and $10^4$ trials. Both decoders are compared: Hamming (closest codeword, random tie-breaking) and ML, which weights each bit by how likely it is to have flipped, $p_{m,i} = Q(|u_i^\top x_m|/\sigma)$.
+
+**Flip probability (Lemma 3).** Simulated vs $p = \frac{1}{\pi}\arctan(1/\rho)$:
+
+| $\rho$ | 0.1 | 0.5 | 1 | 2 | 5 | 10 |
+|---|---|---|---|---|---|---|
+| formula | 0.468 | 0.352 | 0.250 | 0.148 | 0.063 | 0.032 |
+| simulated | 0.468 | 0.353 | 0.250 | 0.148 | 0.063 | 0.032 |
+
+**Orthogonal hyperplanes (Fig. 4).** With orthonormal $u_i$ the projections are i.i.d. Gaussians, so $d$ doesn't matter.
+
+![noisy orthogonal](noisy_orthogonal.png)
+
+- ML is a lot better than Hamming. At $\rho = 2$, $N = 20$ it's 0.017 vs 0.11.
+- Both Chernoff bounds (Theorems 6 and 7) hold, but they're loose, as the paper says.
+- Prop. 1 sits a bit above the Hamming simulation because it counts ties as errors. If you break ties at random instead, each of the $K-1$ wrong classes is further away with probability $a$ and tied with probability $f$ (both from $\text{Bin}(N, \tfrac12)$), and
+
+$$P(\text{correct} \mid r \text{ flips}) = \sum_{j} \binom{K-1}{j} \frac{f^j a^{K-1-j}}{j+1} = \frac{(a+f)^K - a^K}{K f}.$$
+
+  This matches the simulation to within noise (circles in the plot). For example, at $\rho = 1$, $N = 10$: 0.668 vs 0.665 simulated, while Prop. 1 gives 0.761.
+
+**Random hyperplanes (Fig. 5)**, $\rho = 2$. Here I use the paper's pseudo-ML, which is the same product formula with the realised $p_{m,i}$. True ML needs Gaussian orthant probabilities, so I haven't done it yet.
+
+![noisy random](noisy_random.png)
+
+- At $d = 5$ both decoders flatten out. Hamming is heading for the floor from Prop. 3, $P_e^\infty = 0.28$. More agents can't fix this, because with only 5 dimensions the noise often lands $y$ closer in angle to another centre.
+- At $d = 20$ the floor is already $3 \times 10^{-4}$, and by $d = 100$ it's zero to the precision I computed.
+- At $d = 100$ random hyperplanes behave almost exactly like orthogonal ones (green dashed vs blue), which is Lemma 5.
+
 ## Next
 
-- The noisy case (Sections 3 and 4): Hamming vs ML decoding for orthogonal and random hyperplanes.
+- True ML for random hyperplanes at $d = 5$, where the paper says pseudo-ML starts to differ.
 - Estimated centres: replace $x_k$ by the mean of $n$ samples and see how the error depends on $n$.
