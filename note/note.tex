@@ -23,7 +23,7 @@ Notation follows the paper: $K$ classes with centres $x_k \sim N(0, \tau^2 I_d)$
 
 \section{Noiseless case}
 
-Everything matched. Table~\ref{tab:agents} is the smallest $N$ with $P(\text{collision}) \le 0.1$ from simulation (2000 trials, 500 for $K = 128$).
+The main results matched. Table~\ref{tab:agents} is the smallest $N$ with $P(\text{collision}) \le 0.1$ from simulation (2000 trials, 500 for $K = 128$).
 
 \begin{table}[h]
 \centering
@@ -65,7 +65,7 @@ I checked this against the exact union bound (integrating over the density of $\
 
 \section{Noisy case}
 
-The simulated flip probability matches $p = \frac{1}{\pi}\arctan(1/\rho)$ (Lemma~3) to three decimals for all the $\rho$ values in the paper's Table~1. For orthogonal hyperplanes, ML is much better than Hamming (at $\rho = 2$, $N = 20$: 0.017 vs 0.11), and both Chernoff bounds hold but are loose. For random hyperplanes with $\rho = 2$, Hamming at $d = 5$ flattens towards the Prop.~3 floor of 0.28, and at $d = 100$ it is almost the same as the orthogonal case (Lemma~5).
+The simulated flip probability matches $p = \frac{1}{\pi}\arctan(1/\rho)$ (Lemma~3) to three decimals for all the $\rho$ values in the paper's Table~1. For orthogonal hyperplanes, ML is much better than Hamming (at $\rho = 2$, $N = 20$: 0.017 vs 0.11), and both Chernoff bounds hold but are loose. For random hyperplanes with $\rho = 2$, Hamming at $d = 5$ flattens towards the Prop.~3 floor of 0.28, and at $d = 100$ it is almost the same as the orthogonal case (Lemma~5). I haven't done true ML for random hyperplanes (the GHK computation), the $K = 1024$ comparison in Fig.~3 of the paper, or the extra $\rho$ values in the appendix figures.
 
 One small thing: Prop.~1 counts ties as errors, so it sits above the simulation. With random tie-breaking, given $r$ flips each wrong class is further away with probability $a = P(\mathrm{Bin}(N,\frac12) > r)$ and tied with probability $f = P(\mathrm{Bin}(N, \frac12) = r)$, so
 \[
@@ -96,7 +96,7 @@ For ML decoding the correct flip probabilities are $Q(\lambda|u_i^\top \hat x_k|
 \textbf{Cost.} There are two effects (Figure~\ref{fig:cost}).
 \begin{itemize}
 \item \emph{Agents.} The extra agents needed fall off roughly like $1/m$. At $\rho = 2$, getting to $P_e \le 0.05$ with ML takes 24 agents for $m = 1$, 17 for $m = 10$ and 16 with known centres. At $\rho = 1$, $m = 1$ doesn't get there with 80 agents. From the formula, $\reff^2 \ge 0.9\rho^2$ once $m \ge 9(1 + 1/\rho^2)$.
-\item \emph{Error floor.} For random hyperplanes in low dimension the Hamming error has a floor as $N \to \infty$ (Prop.~3), and estimation raises it. At $\rho = 2$:
+\item \emph{Error floor.} For random hyperplanes in low dimension the Hamming error has a floor as $N \to \infty$ (Prop.~3), and estimation raises it. At $\rho = 2$, for Hamming decoding:
 \begin{center}
 \begin{tabular}{lcccc}
 \toprule

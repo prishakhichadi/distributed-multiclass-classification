@@ -8,10 +8,10 @@ Derivations and figures are in the [notes](note/Khichadi_notes_distributed_class
 
 ## What's here
 
-- **Noiseless case.** The paper's results reproduce. For large $d$ the number of agents settles at $\log_2(\binom{K}{2}/\delta)$ (the birthday bound), and the union bound used in the proof is almost exactly tight. Random subsets need $d \approx K/2$, as in Cover's theorem.
+- **Noiseless case.** The main results reproduce. For large $d$ the number of agents settles at $\log_2(\binom{K}{2}/\delta)$ (the birthday bound), and the union bound used in the proof is almost exactly tight. Random subsets need $d \approx K/2$, as in Cover's theorem.
 - **High-dimensional correction.** Averaging over the angle instead of taking the worst case, the union bound's correction is $O(1/d)$ rather than $O(1/\sqrt d)$.
-- **Noisy case.** The flip probability, Hamming vs ML decoding, the Chernoff bounds and the error floor for random hyperplanes all match. I also derived Prop. 1 with random tie-breaking, which matches the simulation.
-- **Estimated centres.** With $m$ noisy samples per class, the problem is exactly the known-centres one at an effective SNR $\rho_{\text{eff}}^2 = m\rho^4/((m+1)\rho^2 + 1)$. Too few samples raise the error floor in low dimension, and more agents can't make up for it.
+- **Noisy case.** The flip probability, Hamming vs ML decoding, the Chernoff bounds and the error floor for random hyperplanes match (pseudo-ML only, not true ML, for random hyperplanes). I also derived Prop. 1 with random tie-breaking, which matches the simulation.
+- **Estimated centres.** With $m$ noisy samples per class, the problem is exactly the known-centres one at an effective SNR $\rho_{\text{eff}}^2 = m\rho^4/((m+1)\rho^2 + 1)$. Too few samples raise the Hamming error floor in low dimension, and more agents can't make up for it.
 
 ## Running
 
