@@ -148,12 +148,13 @@ They agree to within simulation noise, for both orthogonal hyperplanes and rando
 ![estimated cost](estimated_cost.png)
 
 - *Agents* (left, orthogonal hyperplanes, ML, $P_e \le 0.05$). The extra agents fall off roughly like $1/m$. At $\rho = 2$: 24 agents for $m = 1$, 17 for $m = 10$, 16 with known centres. At $\rho = 1$, $m = 1$ doesn't get to 5% even with 80 agents. A simple rule from the formula: $\rho_{\text{eff}}^2 \ge 0.9\rho^2$ once $m \ge 9(1 + 1/\rho^2)$, so about 11 samples per class at $\rho = 2$.
-- *Error floor* (right, random hyperplanes). In low dimension the Hamming error doesn't go to 0 as $N \to \infty$ (Prop. 3), and estimation pushes that floor up, which no number of agents can fix. At $d = 20$, the floor is 1% with $m = 1$ vs 0.03% with known centres. At $d = 10$ it's 15% vs 3%. So for a target $\delta$ you need $m$ large enough that $P_e^\infty(\rho_{\text{eff}}(m), d) < \delta$, not just enough agents.
+- *Error floor* (right, random hyperplanes). In low dimension the Hamming error doesn't go to 0 as $N \to \infty$ (Prop. 3), and estimation pushes that floor up, which no number of agents can fix. At $d = 20$, the floor is 1% with $m = 1$ vs about 0.02% with known centres. At $d = 10$ it's 15% vs 3%. So for a target $\delta$ you need $m$ large enough that $P_e^\infty(\rho_{\text{eff}}(m), d) < \delta$, not just enough agents.
 
 Caveats: this assumes training samples have the same isotropic Gaussian noise as test points, and the same $m$ for every class. It also needs the Gaussian prior on the centres, which is where $\lambda$ comes from.
 
 ## Next
 
 - True ML for random hyperplanes at $d = 5$, where the paper says pseudo-ML starts to differ.
-- Estimated centres on real data (e.g. class means of image embeddings), where the noise isn't Gaussian or isotropic.
+- Heavy-tailed noise, where the sample mean is a poor estimate of the centre (median-of-means, shrinkage).
+- Centres that drift over time, estimated from a sliding window: more samples means less noise but more bias.
 - Different $m$ per class, and training noise different from test noise.
