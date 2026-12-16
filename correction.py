@@ -42,20 +42,23 @@ if __name__ == "__main__":
             print(f"  d={d:<5} N={N:7.3f}  N/L-1={ex:.4f}  c(L-1)/d={pred:.4f}  ratio={ex/pred:.3f}   "
                   f"d*(N/L-1)={d*ex:6.2f}  sqrt(d)*(N/L-1)={math.sqrt(d)*ex:6.2f}")
 
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    fig, ax = plt.subplots(figsize=(5.2, 4))
-    for K, mk in [(32, "o"), (1024, "s")]:
+    from style import plt, BLUE, ORANGE, INK, GREY
+    fig, ax = plt.subplots(figsize=(5.6, 4))
+    for K, col, mk in [(32, BLUE, "o"), (1024, ORANGE, "s")]:
         r = [x for x in rows if x[0] == K]
         ds = np.array([x[1] for x in r]); ex = np.array([x[3] for x in r]); pr = np.array([x[4] for x in r])
-        ax.loglog(ds, ex, mk + "-", label=f"K={K}: union bound, exact")
-        ax.loglog(ds, pr, "k:", lw=0.8)
+        ax.loglog(ds, pr, color=INK, lw=0.9, ls=(0, (1, 2)))
+        ax.loglog(ds, ex, "-", marker=mk, ms=5, color=col, mec="white", mew=0.8)
+        ax.annotate(f"K = {K}", (ds[0], ex[0]), xytext=(-6, 0), textcoords="offset points",
+                    ha="right", va="center", fontsize=9, color=INK)
     ds = np.array([16, 4096])
-    ax.loglog(ds, 2.0 / np.sqrt(ds), color="gray", lw=0.8, label=r"$\propto d^{-1/2}$ (Thm 1 rate)")
-    ax.set_xlabel("d")
-    ax.set_ylabel(r"$N/L - 1$")
-    ax.set_title(r"Approach to $L=\log_2(\binom{K}{2}/\delta)$; dotted: $c(L-1)/d$")
-    ax.legend(fontsize=8)
-    fig.tight_layout()
-    fig.savefig("correction.png", dpi=160)
+    ax.loglog(ds, 2.0 / np.sqrt(ds), color=GREY, lw=1)
+    ax.annotate(r"slope $-1/2$ (Thm 1)", (1000, 2.0 / np.sqrt(1000)), xytext=(0, 6),
+                textcoords="offset points", fontsize=9, color=GREY, rotation=-14)
+    ax.text(0.03, 0.05, r"dotted: $c(L-1)/d$,  $c = 2\log_2 e/\pi^2$", transform=ax.transAxes,
+            ha="left", fontsize=8.5, color=GREY)
+    ax.set_xlim(7, 6000)
+    ax.set_xlabel("dimension $d$")
+    ax.set_ylabel(r"$N/L - 1$,   $L = \log_2\binom{K}{2}/\delta$")
+    ax.set_title("Excess over the limit falls like 1/d, not 1/sqrt(d)")
+    fig.savefig("correction.png")
